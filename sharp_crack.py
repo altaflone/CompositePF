@@ -106,24 +106,26 @@ def stiffness(path, a, h, plate):
 
 
 def equilibrium_displacement(path, a, h, plate):
-    """Edge displacement (mm) for G = Gc = toughness along the fibres."""
+    """Edge displacement (mm) and load (N) for G = Gc = toughness along the fibres."""
     k1, k2 = stiffness(path, 0.9 * a, h, plate)[0], stiffness(path, 1.1 * a, h, plate)[0]
-    return np.sqrt(2 * hta6376(0.0)["Gc"] * 2 * 0.2 * a / (k1 - k2))
+    u = np.sqrt(2 * hta6376(0.0)["Gc"] * 2 * 0.2 * a / (k1 - k2))
+    return u, 0.5 * (k1 + k2) * u
 
 
 if __name__ == "__main__":
     lengths = np.array([0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0])
     for plate in PLATES:
         rows = []
-        print(f"{plate} plate\n a (mm)   along the fibres (um)   across them with beta = 0 (um)")
+        print(f"{plate} plate\n a (mm)   along the fibres (um)   across them with beta = 0 (um)   load of the split (N)")
         for a in lengths:
             h = min(a / 16, 0.1)
-            along, across = [1e3 * equilibrium_displacement(path, a, h, plate) for path in ("along", "across")]
-            rows.append([a, along, across])
-            print(f"{a:6.2f}   {along:12.2f} {across:22.2f}", flush=True)
+            (along, load), (across, _) = [equilibrium_displacement(path, a, h, plate) for path in ("along", "across")]
+            along, across = 1e3 * along, 1e3 * across
+            rows.append([a, along, across, load])
+            print(f"{a:6.2f}   {along:12.2f} {across:22.2f} {load:16.0f}", flush=True)
         table = np.array(rows)
         np.savetxt(f"data/sharp_crack_90_{plate}.csv", table, delimiter=",", fmt="%.6g", comments="",
-                   header="crack_length_mm,u_along_fibres_um,u_across_fibres_beta0_um")
+                   header="crack_length_mm,u_along_fibres_um,u_across_fibres_beta0_um,load_along_fibres_N")
         along, across = table[:, 1], table[:, 2]
         print(f"  a split can start above beta = {(along[1] / across[1])**4 - 1:.0f} (a = 0.05 mm)")
         print(f"  and passes its maximum before a crossing crack starts above beta = {(along.max() / across[1])**4 - 1:.0f}\n")

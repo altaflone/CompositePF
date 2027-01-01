@@ -49,6 +49,10 @@ The cases are the main calculations of the article. The coarser and finer meshes
 calculations of Section 5.2, the regularisation lengths other than 0.015 mm in Section 6.1 and the comparison with
 FEniCSx are not part of the stored data.
 
+## Licence
+
+BSD 3-Clause, see `LICENSE`.
+
 ## Funding
 
 The work was supported by the Indian Space Research Organisation (ISRO), grant no. DS 2B-13012(2)/56/2023-Sec.2.

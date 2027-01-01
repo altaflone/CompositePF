@@ -8,7 +8,7 @@ plt.rcParams.update({"pgf.texsystem": "pdflatex", "pgf.rcfonts": False, "font.fa
                      "pgf.preamble": r"\usepackage[sc]{mathpazo}\usepackage{amsmath}", "axes.linewidth": 0.9,
                      "xtick.direction": "in", "ytick.direction": "in", "legend.frameon": False})
 BLUE, RED, GREY = "#1F3A60", "#9a3b3b", "#7a8591"
-a, along, across = np.loadtxt("data/sharp_crack_90_tested.csv", delimiter=",", skiprows=1).T
+a, along, across, _ = np.loadtxt("data/sharp_crack_90_tested.csv", delimiter=",", skiprows=1).T
 fig, (p, q) = plt.subplots(1, 2, figsize=(6.2, 2.6))
 
 p.semilogx(a, along, color=BLUE, lw=1.8, label="Split along the fibres")

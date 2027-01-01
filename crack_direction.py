@@ -38,7 +38,8 @@ def solve_elastic(nodes, elements, theta, fixed, values):
 
 
 def notched_plate(theta, plate, h=0.02):
-    """Plate with the notch only. Returns a function that gives the displacement near the right end."""
+    """Plate with the notch only. Returns a function that gives the displacement near the right end,
+    and the stiffness F/u."""
     W, H = PLATES[plate]
     xl, yl = grid_lines(np.array([-A0, A0]), W, h), grid_lines(np.array([0.0]), H, h)
     nodes, elements = eight_node_grid(xl, yl)
@@ -50,8 +51,8 @@ def notched_plate(theta, plate, h=0.02):
     nodes = np.vstack((nodes, nodes[face]))
     top, low = np.flatnonzero(nodes[:, 1] > H - TOL), np.flatnonzero(nodes[:, 1] < -H + TOL)
     edges = np.r_[top, low]
-    u, _ = solve_elastic(nodes, elements, theta, np.r_[3*edges, 3*edges + 1],
-                         np.r_[np.zeros(len(edges)), np.full(len(top), 0.5), np.full(len(low), -0.5)])
+    u, energy_1 = solve_elastic(nodes, elements, theta, np.r_[3*edges, 3*edges + 1],
+                                np.r_[np.zeros(len(edges)), np.full(len(top), 0.5), np.full(len(low), -0.5)])
 
     def displacement(x, y, above):
         i = np.clip(np.searchsorted(xl, x) - 1, 0, len(xl) - 2)
@@ -62,7 +63,7 @@ def notched_plate(theta, plate, h=0.02):
         eta = 2 * (y - yl[j]) / (yl[j+1] - yl[j]) - 1
         return (shape_functions(xi, eta)[0] @ u[elements[i * (len(yl) - 1) + j]])[0]
 
-    return displacement
+    return displacement, 2 * energy_1
 
 
 def energy(theta, phi, displacement, branch, n):
@@ -99,9 +100,10 @@ def energy(theta, phi, displacement, branch, n):
 
 
 def release_rate(theta, angles, plate, n=16):
-    displacement = notched_plate(theta, plate)
+    """G for an edge displacement of 1 mm at each angle, and the stiffness F/u of the plate."""
+    displacement, k = notched_plate(theta, plate)
     return np.array([(energy(theta, np.radians(f), displacement, False, n)
-                      - energy(theta, np.radians(f), displacement, True, n)) / BRANCH for f in angles])
+                      - energy(theta, np.radians(f), displacement, True, n)) / BRANCH for f in angles]), k
 
 
 def direction(angles, G, theta, beta):
@@ -117,12 +119,13 @@ if __name__ == "__main__":
         print(f"{plate} plate")
         rows = []
         for theta in (0.0, 30.0, 45.0, 60.0, 90.0):
-            G = release_rate(theta, angles, plate)
+            G, k = release_rate(theta, angles, plate)
             rows.append(G)
             line = f"  theta = {theta:2.0f}"
             for beta in (8.0, 3000.0):
                 phi, g = direction(angles, G, theta, beta)
-                line += f"   beta = {beta:4.0f}: {phi:5.1f} deg, {1e3 * np.sqrt(hta6376(0)['Gc'] / g):5.1f} um"
+                u = np.sqrt(hta6376(0)["Gc"] / g)
+                line += f"   beta = {beta:4.0f}: {phi:5.1f} deg, {1e3 * u:5.1f} um, {k * u:5.0f} N"
             if 0 < theta < 90:
                 beta = np.arange(1.0, 200.0)
                 near = [abs(direction(angles, G, theta, b)[0] - theta) < 2 for b in beta]
