@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this program, please cite the article."
+title: "CompositePF: anisotropic phase-field fracture of fibre-reinforced laminae and laminates"
+authors:
+  - family-names: Lone
+    given-names: Altaf Ahmad
+    orcid: "https://orcid.org/0000-0001-8861-5234"
+  - family-names: Durai Prabhakaran
+    given-names: R. T.
